@@ -1,0 +1,56 @@
+package com.cedarsoftware.util.convert;
+
+import com.cedarsoftware.util.convert.TimestampConversions;
+import com.cedarsoftware.util.convert.Converter;
+import org.junit.Test;
+import static org.junit.Assert.*;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+import org.mockito.Mockito;
+
+import java.time.MonthDay;
+import java.time.LocalDate;
+import java.sql.Date;
+import java.sql.Timestamp;
+
+/**
+ * Tests for {@link TimestampConversions#toMonthDay(Object, Converter)}.
+ */
+public class TimestampConversions_toMonthDay_13_STest {
+
+    @Test
+    public void testToMonthDay() {
+        // ----- 1. Direct conversion from java.time.LocalDate -----
+        LocalDate localDate = LocalDate.of(2023, 7, 15);
+        MonthDay expected = MonthDay.of(7, 15);
+        MonthDay resultFromLocalDate = TimestampConversions.toMonthDay(localDate, null);
+        assertThat("LocalDate should be converted to the same MonthDay", resultFromLocalDate, is(expected));
+
+        // ----- 2. Conversion from java.sql.Date (which wraps a LocalDate) -----
+        Date sqlDate = Date.valueOf(localDate);
+        MonthDay resultFromSqlDate = TimestampConversions.toMonthDay(sqlDate, null);
+        assertThat("java.sql.Date should be converted to the same MonthDay", resultFromSqlDate, is(expected));
+
+        // ----- 3. Conversion from java.sql.Timestamp (which wraps a LocalDateTime) -----
+        Timestamp sqlTimestamp = Timestamp.valueOf(localDate.atStartOfDay());
+        MonthDay resultFromTimestamp = TimestampConversions.toMonthDay(sqlTimestamp, null);
+        assertThat("java.sql.Timestamp should be converted to the same MonthDay", resultFromTimestamp, is(expected));
+
+        // ----- 4. Delegation to a custom Converter for an unknown type -----
+        // Create a mock Converter that will be asked to convert an unknown object.
+        @SuppressWarnings("unchecked")
+        Converter mockConverter = Mockito.mock(Converter.class);
+        MonthDay fallbackMonthDay = MonthDay.of(1, 1);
+        // When the mock is asked to convert ANY object to MonthDay, return the fallback value.
+        Mockito.when(mockConverter.convert(Mockito.any(), Mockito.eq(MonthDay.class)))
+               .thenReturn(fallbackMonthDay);
+
+        Object unknownObject = new Object(); // not a type that TimestampConversions knows about
+        MonthDay resultFromUnknown = TimestampConversions.toMonthDay(unknownObject, mockConverter);
+        assertThat("Unknown type should be delegated to the provided Converter", resultFromUnknown, is(fallbackMonthDay));
+
+        // Verify that the mock Converter was indeed invoked exactly once with the unknown object.
+        Mockito.verify(mockConverter, Mockito.times(1))
+               .convert(Mockito.same(unknownObject), Mockito.eq(MonthDay.class));
+    }
+}

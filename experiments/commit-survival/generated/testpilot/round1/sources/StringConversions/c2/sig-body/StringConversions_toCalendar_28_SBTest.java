@@ -1,0 +1,43 @@
+package com.cedarsoftware.util.convert;
+
+import com.cedarsoftware.util.convert.StringConversions;
+import com.cedarsoftware.util.convert.Converter;
+import org.junit.Test;
+import org.mockito.Mockito;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.Calendar;
+
+import static org.junit.Assert.*;
+
+public class StringConversions_toCalendar_28_SBTest {
+
+    @Test
+    public void testToCalendar() {
+        // Arrange – mock a Converter that reports a specific target ZoneId
+        Converter converter = Mockito.mock(Converter.class, Mockito.RETURNS_DEEP_STUBS);
+        ZoneId targetZone = ZoneId.of("America/New_York");
+        Mockito.when(converter.getOptions().getZoneId()).thenReturn(targetZone);
+
+        // Input – an ISO‑8601 instant in UTC
+        String isoInstant = "2023-01-02T12:00:00Z";
+
+        // Act – invoke the method under test
+        Calendar result = StringConversions.toCalendar(isoInstant, converter);
+
+        // Assert – a non‑null Calendar is returned
+        assertNotNull("Calendar should not be null", result);
+
+        // The Calendar must use the target time‑zone supplied by the Converter
+        assertEquals("Calendar time‑zone ID must match the Converter's zone",
+                targetZone.getId(),
+                result.getTimeZone().getID());
+
+        // The instant represented by the Calendar must be identical to the input instant
+        long expectedMillis = Instant.parse(isoInstant).toEpochMilli();
+        assertEquals("Calendar milliseconds must equal the parsed instant",
+                expectedMillis,
+                result.getTimeInMillis());
+    }
+}

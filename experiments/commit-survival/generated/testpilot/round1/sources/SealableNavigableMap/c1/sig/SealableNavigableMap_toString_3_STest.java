@@ -1,0 +1,48 @@
+package com.cedarsoftware.util;
+
+import com.cedarsoftware.util.SealableNavigableMap;
+import org.junit.Test;
+import static org.junit.Assert.*;
+import org.hamcrest.Matchers;
+import static org.hamcrest.MatcherAssert.assertThat;
+
+/**
+ * Tests the {@link SealableNavigableMap#toString()} implementation.
+ * The map should present its entries in the natural (sorted) order of the keys,
+ * and the string representation must remain valid after the map is sealed.
+ */
+public class SealableNavigableMap_toString_3_STest {
+
+    @Test
+    public void testToString() {
+        // Arrange: create a map and insert entries out of order
+        SealableNavigableMap<String, Integer> map = new SealableNavigableMap<>();
+        map.put("b", 2);
+        map.put("a", 1);
+        map.put("c", 3);
+
+        // Act: obtain the string representation before sealing
+        String beforeSeal = map.toString();
+
+        // Assert: the representation must contain all entries in sorted key order
+        assertThat(beforeSeal, Matchers.startsWith("{"));
+        assertThat(beforeSeal, Matchers.endsWith("}"));
+        assertThat(beforeSeal, Matchers.containsString("a=1"));
+        assertThat(beforeSeal, Matchers.containsString("b=2"));
+        assertThat(beforeSeal, Matchers.containsString("c=3"));
+
+        // Verify ordering of the substrings (a before b before c)
+        int idxA = beforeSeal.indexOf("a=1");
+        int idxB = beforeSeal.indexOf("b=2");
+        int idxC = beforeSeal.indexOf("c=3");
+        assertTrue("Key 'a' should appear before 'b'", idxA >= 0 && idxA < idxB);
+        assertTrue("Key 'b' should appear before 'c'", idxB >= 0 && idxB < idxC);
+
+        // Act: seal the map and obtain the string representation again
+        map.seal();
+        String afterSeal = map.toString();
+
+        // Assert: sealing must not change the string representation
+        assertEquals("String representation must be unchanged after sealing", beforeSeal, afterSeal);
+    }
+}

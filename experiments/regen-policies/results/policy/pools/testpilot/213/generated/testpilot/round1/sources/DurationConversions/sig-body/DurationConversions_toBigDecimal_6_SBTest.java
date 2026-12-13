@@ -1,0 +1,23 @@
+package com.cedarsoftware.util.convert;
+
+import com.cedarsoftware.util.convert.DurationConversions;
+import org.junit.Test;
+import java.time.Duration;
+import java.math.BigDecimal;
+import static org.junit.Assert.*;
+
+public class DurationConversions_toBigDecimal_6_SBTest {
+
+    @Test
+    public void testToBigDecimal() {
+        // Arrange: a Duration of 2 seconds and 250,000,000 nanoseconds (i.e., 2.25 seconds)
+        Duration duration = Duration.ofSeconds(2, 250_000_000L);
+        BigDecimal expected = new BigDecimal("2.25");
+
+        // Act: invoke the method under test
+        BigDecimal actual = DurationConversions.toBigDecimal(duration, null);
+
+        // Assert: the returned BigDecimal must match the expected value
+        assertEquals("The conversion from Duration to BigDecimal is incorrect.", expected, actual);
+    }
+}

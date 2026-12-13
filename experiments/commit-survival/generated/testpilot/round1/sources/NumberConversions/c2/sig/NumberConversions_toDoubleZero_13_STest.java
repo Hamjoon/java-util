@@ -1,0 +1,37 @@
+package com.cedarsoftware.util.convert;
+
+import com.cedarsoftware.util.convert.NumberConversions;
+import org.junit.Test;
+import static org.junit.Assert.*;
+import org.mockito.Mockito;
+import static org.mockito.Mockito.*;
+
+public class NumberConversions_toDoubleZero_13_STest {
+
+    @Test
+    public void testToDoubleZero() {
+        // 1. Null input should return 0.0
+        Double resultNull = NumberConversions.toDoubleZero(null, null);
+        assertEquals(Double.valueOf(0.0), resultNull);
+
+        // 2. Direct Double input should be returned unchanged
+        Double inputDouble = 5.5;
+        Double resultDouble = NumberConversions.toDoubleZero(inputDouble, null);
+        assertEquals(inputDouble, resultDouble);
+
+        // 3. Numeric String should be parsed to Double
+        Double resultString = NumberConversions.toDoubleZero("3.14", null);
+        assertEquals(Double.valueOf(3.14), resultString);
+
+        // 4. When a Converter is supplied it should be used for conversion
+        class MyObj {}
+        MyObj myObj = new MyObj();
+
+        Converter mockConverter = Mockito.mock(Converter.class);
+        // Simulate the converter returning 9.9 for MyObj → Double conversion
+        when(mockConverter.convert(myObj, Double.class)).thenReturn(9.9);
+
+        Double resultCustom = NumberConversions.toDoubleZero(myObj, mockConverter);
+        assertEquals(Double.valueOf(9.9), resultCustom);
+    }
+}

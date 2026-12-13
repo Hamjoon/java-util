@@ -1,0 +1,48 @@
+package com.cedarsoftware.util.convert;
+
+import com.cedarsoftware.util.convert.DateConversions;
+import com.cedarsoftware.util.convert.Converter;
+import org.junit.Test;
+import org.mockito.Mockito;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.Date;
+
+import static org.junit.Assert.*;
+
+public class DateConversions_toInstant_9_STest {
+
+    @Test
+    public void testToInstant() {
+        // ----- 1. java.util.Date should be converted directly -----
+        Date javaDate = new Date(1633072800000L); // 2021‑10‑01T00:00:00Z
+        Instant instantFromDate = DateConversions.toInstant(javaDate, null);
+        assertEquals("Instant from java.util.Date is incorrect",
+                Instant.ofEpochMilli(javaDate.getTime()), instantFromDate);
+
+        // ----- 2. Long (epoch‑millis) should be converted directly -----
+        Long epochMillis = 1633072800000L;
+        Instant instantFromLong = DateConversions.toInstant(epochMillis, null);
+        assertEquals("Instant from Long epoch millis is incorrect",
+                Instant.ofEpochMilli(epochMillis), instantFromLong);
+
+        // ----- 3. An unsupported type (e.g., LocalDateTime) should be delegated to the Converter -----
+        LocalDateTime ldt = LocalDateTime.of(2021, 10, 1, 0, 0);
+        // Expected Instant for the above LocalDateTime at UTC
+        Instant expectedInstant = ldt.toInstant(ZoneOffset.UTC);
+
+        // Mock a Converter that knows how to turn a LocalDateTime into an Instant
+        @SuppressWarnings("unchecked")
+        Converter mockConverter = Mockito.mock(Converter.class);
+        Mockito.when(mockConverter.convert(ldt, Instant.class)).thenReturn(expectedInstant);
+
+        Instant instantFromLdt = DateConversions.toInstant(ldt, mockConverter);
+        assertEquals("Instant from LocalDateTime via Converter is incorrect",
+                expectedInstant, instantFromLdt);
+
+        // Verify that the mock was actually invoked for the LocalDateTime case
+        Mockito.verify(mockConverter, Mockito.times(1)).convert(ldt, Instant.class);
+    }
+}

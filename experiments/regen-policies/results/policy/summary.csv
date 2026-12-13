@@ -1,0 +1,5 @@
+policy,dev_regenerations,dev_entered_after_t,dev_alive,dev_segment_denominator,dev_changed_lines_covered,dev_changed_lines_executable,ouedraogo_regenerations,ouedraogo_entered_after_t,ouedraogo_alive,ouedraogo_segment_denominator,ouedraogo_changed_lines_covered,ouedraogo_changed_lines_executable,ktester_regenerations,ktester_entered_after_t,ktester_alive,ktester_segment_denominator,ktester_changed_lines_covered,ktester_changed_lines_executable,testpilot_regenerations,testpilot_entered_after_t,testpilot_alive,testpilot_segment_denominator,testpilot_changed_lines_covered,testpilot_changed_lines_executable
+none,0,0,612,1185,6849,12884,0,0,2423,3517,5159,12884,0,0,5501,7907,6455,12884,0,0,2678,3014,6588,12718
+release-reset,2,3084,1616,1678,7470,12884,2,6225,2893,3165,5228,12804,2,14550,7395,7593,6711,12691,2,5985,2950,3083,6046,11318
+half-reset,0,0,612,1185,6849,12884,0,0,2423,3517,5159,12884,0,0,5501,7907,6455,12884,0,0,2678,3014,6588,12718
+half-fill,0,0,612,1185,6849,12884,0,0,2423,3517,5159,12884,0,0,5501,7907,6455,12884,0,0,2678,3014,6588,12718

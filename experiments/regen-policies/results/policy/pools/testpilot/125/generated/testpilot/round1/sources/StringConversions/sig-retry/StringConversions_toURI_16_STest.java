@@ -1,0 +1,44 @@
+package com.cedarsoftware.util.convert;
+
+import com.cedarsoftware.util.convert.StringConversions;
+import com.cedarsoftware.util.convert.Converter;
+import org.junit.Test;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+
+import static org.junit.Assert.*;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.mockito.Mockito.*;
+
+public class StringConversions_toURI_16_STest {
+
+    @Test
+    public void testStringIsConvertedToURI() throws URISyntaxException {
+        // When the source is a String, it should be parsed into a URI.
+        String uriString = "http://example.com/path?query=1";
+        URI expected = new URI(uriString);
+
+        URI result = StringConversions.toURI(uriString, null);
+
+        assertThat("String should be converted to the correct URI", result, is(expected));
+    }
+
+    @Test
+    public void testConverterIsUsedForNonStringObjects() throws URISyntaxException {
+        // When the source is an arbitrary object, the provided Converter must be used.
+        Converter mockConverter = mock(Converter.class);
+        Integer sourceObject = 42;
+        URI convertedUri = new URI("http://numbers.com/42");
+
+        // Configure the mock to return the expected URI when asked to convert the Integer.
+        when(mockConverter.convert(sourceObject, URI.class)).thenReturn(convertedUri);
+
+        URI result = StringConversions.toURI(sourceObject, mockConverter);
+
+        assertThat("Converter should be invoked for non‑String objects", result, is(convertedUri));
+        // Verify that the mock was called exactly once with the correct arguments.
+        verify(mockConverter, times(1)).convert(sourceObject, URI.class);
+    }
+}

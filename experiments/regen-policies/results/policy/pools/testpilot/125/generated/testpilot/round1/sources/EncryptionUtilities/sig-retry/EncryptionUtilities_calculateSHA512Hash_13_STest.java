@@ -1,0 +1,24 @@
+package com.cedarsoftware.util;
+
+import com.cedarsoftware.util.EncryptionUtilities;
+import org.junit.Test;
+import static org.junit.Assert.*;
+import java.nio.charset.StandardCharsets;
+
+public class EncryptionUtilities_calculateSHA512Hash_13_STest {
+
+    @Test
+    public void testCalculateSHA512Hash() {
+        // Test with an empty byte array
+        byte[] empty = new byte[0];
+        String expectedEmpty = "CF83E1357EEFB8BDF1542850D66D8007D620E4050B5715DC83F4A921D36CE9CE"
+                             + "47D0D13C5D85F2B0FF8318D2877EEC2F63B931BD47417A81A538327AF927DA3E";
+        assertEquals(expectedEmpty, EncryptionUtilities.calculateSHA512Hash(empty));
+
+        // Test with the string "abc"
+        byte[] abc = "abc".getBytes(StandardCharsets.UTF_8);
+        String expectedAbc = "DDAF35A193617ABACC417349AE20413112E6FA4E89A97EA20A9EEEE64B55D39A"
+                           + "2192992A274FC1A836BA3C23A3FEEBBD454D4423643CE80E2A9AC94FA54CA49F";
+        assertEquals(expectedAbc, EncryptionUtilities.calculateSHA512Hash(abc));
+    }
+}

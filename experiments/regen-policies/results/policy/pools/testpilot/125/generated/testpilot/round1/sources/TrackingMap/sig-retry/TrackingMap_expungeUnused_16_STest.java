@@ -1,0 +1,28 @@
+package com.cedarsoftware.util;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class TrackingMap_expungeUnused_16_STest {
+
+    @Test
+    public void testExpungeUnused() {
+        // Create a TrackingMap and populate it with three entries
+        TrackingMap<String, Integer> map = new TrackingMap<String, Integer>();
+        map.put("one",   1);
+        map.put("two",   2);
+        map.put("three", 3);
+
+        // Access one entry; this should mark it as "used"
+        assertEquals(Integer.valueOf(1), map.get("one"));
+
+        // Expunge entries that were not used
+        map.expungeUnused();
+
+        // Only the accessed entry should remain
+        assertEquals(1, map.size());
+        assertTrue(map.containsKey("one"));
+        assertFalse(map.containsKey("two"));
+        assertFalse(map.containsKey("three"));
+    }
+}

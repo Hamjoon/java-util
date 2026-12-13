@@ -1,0 +1,37 @@
+package com.cedarsoftware.util;
+
+import com.cedarsoftware.util.TTLCache;
+import org.junit.Test;
+import java.lang.reflect.Field;
+import java.util.concurrent.ScheduledExecutorService;
+import static org.mockito.Mockito.*;
+
+public class TTLCache_shutdown_16_SBTest {
+
+    @Test
+    public void testShutdown() throws Exception {
+        // Obtain the private static scheduler field from TTLCache
+        Field schedulerField = TTLCache.class.getDeclaredField("scheduler");
+        schedulerField.setAccessible(true);
+
+        // Preserve the original scheduler so we can restore it after the test
+        Object originalScheduler = schedulerField.get(null);
+
+        // Create a mock ScheduledExecutorService
+        ScheduledExecutorService mockScheduler = mock(ScheduledExecutorService.class);
+
+        // Replace the real scheduler with our mock
+        schedulerField.set(null, mockScheduler);
+
+        try {
+            // Invoke the method under test
+            TTLCache.shutdown();
+
+            // Verify that the mock's shutdown() method was called exactly once
+            verify(mockScheduler, times(1)).shutdown();
+        } finally {
+            // Restore the original scheduler to avoid side‑effects for other tests
+            schedulerField.set(null, originalScheduler);
+        }
+    }
+}

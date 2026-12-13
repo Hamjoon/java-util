@@ -1,0 +1,30 @@
+package com.cedarsoftware.util;
+
+import com.cedarsoftware.util.ExceptionUtilities;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class ExceptionUtilities_safelyIgnoreException_4_SBDTest {
+
+    @Test
+    public void testSafelyIgnoreException() {
+        // 1. A regular exception should be ignored (no exception thrown)
+        Exception regular = new Exception("regular");
+        ExceptionUtilities.safelyIgnoreException(regular); // should do nothing
+
+        // 2. OutOfMemoryError must be re‑thrown
+        OutOfMemoryError oom = new OutOfMemoryError("oom");
+        try {
+            ExceptionUtilities.safelyIgnoreException(oom);
+            fail("OutOfMemoryError was expected to be re‑thrown but was ignored");
+        } catch (OutOfMemoryError e) {
+            // the same instance should be propagated
+            assertSame("The re‑thrown OutOfMemoryError should be the original instance", oom, e);
+        }
+
+        // 3. ThreadDeath is ignored by the current implementation
+        ThreadDeath td = new ThreadDeath();
+        // No exception should be thrown; simply invoke the method
+        ExceptionUtilities.safelyIgnoreException(td);
+    }
+}

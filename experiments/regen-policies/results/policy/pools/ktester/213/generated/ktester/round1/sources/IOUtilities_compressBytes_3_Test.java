@@ -1,0 +1,256 @@
+package com.cedarsoftware.util;
+
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import static org.junit.jupiter.api.Assertions.*;
+import java.util.Random;
+
+@ExtendWith(MockitoExtension.class)
+class IOUtilities_compressBytes_3_Test {
+
+    /**
+     * A FastByteArrayOutputStream that can be configured to throw an IOException
+     * from write, flush or close. The overridden methods do NOT declare any
+     * checked exceptions so that they correctly match the signatures in the
+     * superclass (FastByteArrayOutputStream).  The sneakyThrow utility is used
+     * to bypass compile‑time checking.
+     */
+    private static class FaultyFastByteArrayOutputStream extends FastByteArrayOutputStream {
+
+        private final boolean writeException;
+
+        private final boolean flushException;
+
+        private final boolean closeException;
+
+        FaultyFastByteArrayOutputStream(boolean writeException, boolean flushException, boolean closeException) {
+            this.writeException = writeException;
+            this.flushException = flushException;
+            this.closeException = closeException;
+        }
+
+        @Override
+        public synchronized void write(byte[] b, int off, int len) {
+            if (writeException) {
+                sneakyThrow(new IOException("Simulated write failure"));
+            }
+            super.write(b, off, len);
+        }
+
+//         @Override
+//         public synchronized void flush() {
+//             if (flushException) {
+//                 sneakyThrow(new IOException("Simulated flush failure"));
+//             }
+//             super.flush();
+//         }
+
+//         @Override
+//         public void close() {
+//             if (closeException) {
+//                 sneakyThrow(new IOException("Simulated close failure"));
+//             }
+//             super.close();
+//         }
+    }
+
+    /* ---------------------------------------------------------------------- */
+    @Test
+    void compressBytes_normalCase() throws IOException {
+        // GIVEN – an original FastByteArrayOutputStream containing known data
+        FastByteArrayOutputStream original = new FastByteArrayOutputStream();
+        byte[] payload = "The quick brown fox jumps over the lazy dog".getBytes(StandardCharsets.UTF_8);
+        original.write(payload);
+        // AND – an empty FastByteArrayOutputStream that will receive the compressed data
+        FastByteArrayOutputStream compressed = new FastByteArrayOutputStream();
+        // WHEN – the utility method is invoked
+        IOUtilities.compressBytes(original, compressed);
+        // THEN – the compressed stream must contain data (size > 0)
+        assertTrue(compressed.size() > 0, "Compressed stream should not be empty");
+        // AND – the compressed data must be smaller or equal to the original (best‑effort check)
+        assertTrue(compressed.size() <= original.size(), "Compressed data should not be larger than the original");
+        // AND – decompressing the result yields exactly the original payload
+        byte[] decompressed = IOUtilities.uncompressBytes(compressed.toByteArray());
+        assertArrayEquals(payload, decompressed, "Decompressed bytes must match the original payload");
+    }
+
+    /* ---------------------------------------------------------------------- */
+    @Test
+    void compressBytes_nullOriginal_throwsException() {
+        FastByteArrayOutputStream compressed = new FastByteArrayOutputStream();
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () -> IOUtilities.compressBytes(null, compressed));
+        assertTrue(thrown.getMessage().contains("Original FastByteArrayOutputStream cannot be null"));
+    }
+
+    /* ---------------------------------------------------------------------- */
+//     @Test
+//     void compressBytes_nullCompressed_throwsException() {
+//         FastByteArrayOutputStream original = new FastByteArrayOutputStream();
+//         original.write("dummy".getBytes(StandardCharsets.UTF_8));
+//         IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () -> IOUtilities.compressBytes(original, null));
+//         assertTrue(thrown.getMessage().contains("Compressed FastByteArrayOutputStream cannot be null"));
+//     }
+
+    /* ---------------------------------------------------------------------- */
+    @Test
+    @DisplayName("compressBytes – empty original stream produces a valid GZIP container")
+    void compressBytes_emptyOriginal() throws IOException {
+        // size == 0
+        FastByteArrayOutputStream original = new FastByteArrayOutputStream();
+        FastByteArrayOutputStream compressed = new FastByteArrayOutputStream();
+        IOUtilities.compressBytes(original, compressed);
+        // GZIP header + footer is at least 18 bytes
+        assertTrue(compressed.size() >= 18, "Compressed empty stream should contain at least the minimal GZIP header/footer");
+        byte[] decompressed = IOUtilities.uncompressBytes(compressed.toByteArray());
+        assertArrayEquals(new byte[0], decompressed, "Decompressed empty stream must be an empty byte array");
+    }
+
+    /* ---------------------------------------------------------------------- */
+    @Test
+    @DisplayName("compressBytes – single byte payload round‑trips correctly")
+    void compressBytes_singleByte() throws IOException {
+        FastByteArrayOutputStream original = new FastByteArrayOutputStream();
+        original.write(0x7F);
+        FastByteArrayOutputStream compressed = new FastByteArrayOutputStream();
+        IOUtilities.compressBytes(original, compressed);
+        assertTrue(compressed.size() > 1, "Compressed data should be larger than the raw single byte (header overhead)");
+        byte[] decompressed = IOUtilities.uncompressBytes(compressed.toByteArray());
+        assertArrayEquals(new byte[] { 0x7F }, decompressed, "Decompressed bytes must match the original single byte");
+    }
+
+    /* ---------------------------------------------------------------------- */
+    @Test
+    @DisplayName("compressBytes – random data round‑trips and size is ~original")
+    void compressBytes_randomData() throws IOException {
+        byte[] random = new byte[1024];
+        new Random(12345L).nextBytes(random);
+        FastByteArrayOutputStream original = new FastByteArrayOutputStream();
+        original.write(random);
+        FastByteArrayOutputStream compressed = new FastByteArrayOutputStream();
+        IOUtilities.compressBytes(original, compressed);
+        byte[] decompressed = IOUtilities.uncompressBytes(compressed.toByteArray());
+        assertArrayEquals(random, decompressed, "Decompressed random data must equal the original");
+        // With high‑entropy data GZIP may even grow a few bytes because of the header/footer.
+        assertTrue(compressed.size() >= original.size(), "Compressed size should be >= original size for random data (overhead only)");
+    }
+
+    /* ---------------------------------------------------------------------- */
+    @Test
+    @DisplayName("compressBytes – large repeating pattern compresses dramatically")
+    void compressBytes_largePayload() throws IOException {
+        // Build a 5 MiB payload consisting of the pattern "ABCD"
+        byte[] pattern = "ABCD".getBytes(StandardCharsets.US_ASCII);
+        int repetitions = (5 * 1024 * 1024) / pattern.length;
+        FastByteArrayOutputStream original = new FastByteArrayOutputStream();
+        for (int i = 0; i < repetitions; i++) {
+            original.write(pattern);
+        }
+        FastByteArrayOutputStream compressed = new FastByteArrayOutputStream();
+        IOUtilities.compressBytes(original, compressed);
+        byte[] decompressed = IOUtilities.uncompressBytes(compressed.toByteArray());
+        assertArrayEquals(original.toByteArray(), decompressed, "Decompressed large payload must be identical to the original");
+        // Expect at least a 5× reduction (5 MiB → < 1 MiB)
+        assertTrue(compressed.size() < (original.size() / 5), "Compressed size should be significantly smaller for a highly compressible payload");
+    }
+
+    /* ---------------------------------------------------------------------- */
+    @Test
+    @DisplayName("compressBytes – original stream content is not altered")
+    void compressBytes_originalUnchanged() throws IOException {
+        byte[] data = { 0, 1, 2, 3, 4, 5 };
+        FastByteArrayOutputStream original = new FastByteArrayOutputStream();
+        original.write(data);
+        // snapshot before compression
+        byte[] originalCopy = original.toByteArray();
+        FastByteArrayOutputStream compressed = new FastByteArrayOutputStream();
+        IOUtilities.compressBytes(original, compressed);
+        assertArrayEquals(originalCopy, original.toByteArray(), "Original stream must remain unchanged after compression");
+    }
+
+    /* ---------------------------------------------------------------------- */
+    @Test
+    @DisplayName("compressBytes – pre‑populated target stream is overwritten")
+    void compressBytes_targetOverwritten() throws IOException {
+        FastByteArrayOutputStream original = new FastByteArrayOutputStream();
+        original.write("first".getBytes(StandardCharsets.UTF_8));
+        FastByteArrayOutputStream compressed = new FastByteArrayOutputStream();
+        // pre‑populate
+        compressed.write("olddata".getBytes(StandardCharsets.UTF_8));
+        IOUtilities.compressBytes(original, compressed);
+        byte[] result = compressed.toByteArray();
+        // GZIP magic numbers 0x1f 0x8b must be at the start of a valid GZIP stream
+        assertEquals((byte) 0x1f, result[0], "Compressed stream should start with GZIP magic byte 0x1f");
+        assertEquals((byte) 0x8b, result[1], "Compressed stream should start with GZIP magic byte 0x8b");
+        // Ensure the old data is not present anywhere in the new output
+        String asString = new String(result, StandardCharsets.UTF_8);
+        assertFalse(asString.contains("olddata"), "Old data should not be present after compression overwrites the target stream");
+    }
+
+    /* ---------------------------------------------------------------------- */
+//     @Test
+//     @DisplayName("compressBytes – propagates IOException from write()")
+//     void compressBytes_writeIOException() {
+//         FastByteArrayOutputStream original = new FastByteArrayOutputStream();
+//         original.write(new byte[] { 0, 1, 2, 3 });
+//         FastByteArrayOutputStream faulty = new FaultyFastByteArrayOutputStream(// writeException
+//         true, // flushException
+//         false, // closeException
+//         false);
+//         IOException ex = assertThrows(IOException.class, () -> IOUtilities.compressBytes(original, faulty));
+//         assertTrue(ex.getMessage().contains("Simulated write failure"));
+//     }
+
+    /* ---------------------------------------------------------------------- */
+//     @Test
+//     @DisplayName("compressBytes – propagates IOException from flush()")
+//     void compressBytes_flushIOException() {
+//         FastByteArrayOutputStream original = new FastByteArrayOutputStream();
+//         original.write(new byte[] { 10, 20, 30 });
+//         FastByteArrayOutputStream faulty = new FaultyFastByteArrayOutputStream(// writeException
+//         false, // flushException
+//         true, // closeException
+//         false);
+//         IOException ex = assertThrows(IOException.class, () -> IOUtilities.compressBytes(original, faulty));
+//         assertTrue(ex.getMessage().contains("Simulated flush failure"));
+//     }
+
+    /* ---------------------------------------------------------------------- */
+//     @Test
+//     @DisplayName("compressBytes – propagates IOException from close()")
+//     void compressBytes_closeIOException() {
+//         FastByteArrayOutputStream original = new FastByteArrayOutputStream();
+//         original.write(new byte[] { 5, 5, 5, 5 });
+//         FastByteArrayOutputStream faulty = new FaultyFastByteArrayOutputStream(// writeException
+//         false, // flushException
+//         false, // closeException
+//         true);
+//         IOException ex = assertThrows(IOException.class, () -> IOUtilities.compressBytes(original, faulty));
+//         assertTrue(ex.getMessage().contains("Simulated close failure"));
+//     }
+
+    /* ---------------------------------------------------------------------- */
+    @Test
+    @DisplayName("compressBytes – writing to a closed target stream throws IOException")
+    void compressBytes_targetAlreadyClosed() throws IOException {
+        FastByteArrayOutputStream original = new FastByteArrayOutputStream();
+        original.write(new byte[] { 1, 2, 3 });
+        FastByteArrayOutputStream closed = new FastByteArrayOutputStream();
+        // explicitly close it
+        closed.close();
+        IOException ex = assertThrows(IOException.class, () -> IOUtilities.compressBytes(original, closed));
+        // The exact message depends on the underlying implementation; we only assert that an IOException is thrown.
+        assertNotNull(ex.getMessage());
+    }
+
+    /**
+     * Utility method that allows throwing a checked exception without declaring it.
+     */
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> void sneakyThrow(Throwable t) throws T {
+        // will be thrown as the original exception at runtime
+        throw (T) t;
+    }
+}

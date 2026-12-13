@@ -1,0 +1,46 @@
+package com.cedarsoftware.util.convert;
+
+import com.cedarsoftware.util.convert.OffsetDateTimeConversions;
+import com.cedarsoftware.util.convert.Converter;
+import org.junit.Test;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import static org.junit.Assert.*;
+
+public class OffsetDateTimeConversions_toLocalTime_5_STest {
+
+    @Test
+    public void testToLocalTime() {
+        // 1️⃣  Conversion from an OffsetDateTime – the method should drop the offset
+        //    and return the LocalTime component unchanged.
+        OffsetDateTime offsetDateTime = OffsetDateTime.of(
+                2023, 5, 10,               // date part (ignored)
+                14, 30, 45, 123_456_789,   // time part
+                ZoneOffset.ofHours(2));    // offset (ignored)
+
+        LocalTime expectedFromOffsetDateTime = LocalTime.of(14, 30, 45, 123_456_789);
+        LocalTime actualFromOffsetDateTime = OffsetDateTimeConversions.toLocalTime(offsetDateTime, null);
+        assertEquals("OffsetDateTime should be converted to its LocalTime component",
+                expectedFromOffsetDateTime, actualFromOffsetDateTime);
+
+        // 2️⃣  Conversion from a plain String – the method delegates to the supplied
+        //    Converter when it cannot handle the input type itself.
+        //    We mock a Converter that knows how to turn the String into a LocalTime.
+        Converter mockConverter = org.mockito.Mockito.mock(Converter.class);
+        String timeString = "09:15:30";
+        LocalTime expectedFromString = LocalTime.of(9, 15, 30);
+        org.mockito.Mockito.when(mockConverter.convert(timeString, LocalTime.class))
+                           .thenReturn(expectedFromString);
+
+        LocalTime actualFromString = OffsetDateTimeConversions.toLocalTime(timeString, mockConverter);
+        assertEquals("String should be converted via the provided Converter",
+                expectedFromString, actualFromString);
+        org.mockito.Mockito.verify(mockConverter).convert(timeString, LocalTime.class);
+
+        // 3️⃣  Null handling – a null source should result in a null return value,
+        //    regardless of the Converter supplied.
+        assertNull("Null input must yield null output",
+                OffsetDateTimeConversions.toLocalTime(null, mockConverter));
+    }
+}
